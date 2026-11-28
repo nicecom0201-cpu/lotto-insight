@@ -165,7 +165,7 @@
   function ensureAnalysis() {
     const ver = S.draws.length ? S.draws[S.draws.length - 1].no : 0;
     if (!S.analysis || S.analysis.version !== ver) {
-      S.analysis = E.analyze(S.draws.map((d) => ({ draw_no: d.no, numbers: d.nums, bonus_no: d.bonus, date: d.date, divisions: d.divisions, winners_combination: d.combo })));
+      S.analysis = E.analyze(S.draws.map((d) => ({ draw_no: d.no, numbers: d.nums, bonus_no: d.bonus, date: d.date, divisions: d.divisions, total_sales_amount: d.sales, winners_combination: d.combo })));
       window.LottoInsight = { analysis: S.analysis };
       console.info('[LOTTO INSIGHT] 분석 완료', { 회차: ver, ms: S.analysis.ms, 반영신호: S.analysis.appliedSignals, ML: S.analysis.ml, 백테스트: S.analysis.backtest, 카이제곱: S.analysis.stats.chiSquare });
     }
