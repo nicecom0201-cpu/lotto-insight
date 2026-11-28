@@ -1,0 +1,24 @@
+# 서버가 잠드는 무료 호스팅을 위한 외부 스케줄러.
+# 저장소 Settings → Secrets → Actions 에 SITE_URL, CRON_SECRET 두 값을 등록하세요.
+name: lotto-result-check
+on:
+  schedule:
+    - cron: "*/10 11-15 * * 6"   # 토 20:00~00:59 KST, 10분마다
+    - cron: "0 0-3 * * 0"        # 일 09:00~12:00 KST, 1시간마다 (발표 지연 대비)
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake server and run result check
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then echo "알림 서버 미설정 - 건너뜀"; exit 0; fi
+          for i in 1 2 3; do
+            code=$(curl -s -o out.json -w "%{http_code}" -H "x-cron-key: $CRON_SECRET" "${SITE_URL}api/cron/check" --max-time 90) && cat out.json
+            [ "$code" = "200" ] && exit 0
+            sleep 30
+          done
+          exit 1

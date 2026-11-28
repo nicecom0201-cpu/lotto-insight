@@ -1,0 +1,14 @@
+{
+  "name": "lotto-insight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LOTTO INSIGHT - 로또 6/45 분석 웹앱 (5게임 추천 · 저장번호 · 자동 당첨 확인 · 웹 푸시)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "vapid": "web-push generate-vapid-keys",
+    "test": "node server/test-engine.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "web-push": "^3.6.7" }
+}

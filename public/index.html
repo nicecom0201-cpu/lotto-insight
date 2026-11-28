@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LOTTO INSIGHT 로또인사이트</title>
+<meta name="description" content="로또 6/45 역대 당첨 데이터 분석 · 매주 5게임 추천번호 · 저장번호 자동 당첨 확인">
+<meta name="theme-color" content="#102148">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="로또인사이트">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LOTTO INSIGHT">
+<meta property="og:title" content="LOTTO INSIGHT 로또인사이트">
+<meta property="og:description" content="로또 6/45 분석 · 매주 5게임 추천번호 · 자동 당첨 확인">
+<meta property="og:image" content="icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="icons/og-image.png">
+<link rel="artifact-thumbnail" href="icons/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" class="f"/><circle cx="12" cy="14.5" r=".9" class="f"/><circle cx="15.5" cy="14.5" r=".9" class="f"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5a2.5 2.5 0 0 0 3 3.5M16.5 6h3a2.5 2.5 0 0 1-3 3.5M12 13.5V17M8.5 20h7M9.5 17h5v3h-5z"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 8l4 4 4-6 4 6 4-4-1.5 10h-13z"/><path d="M5.5 20.5h13"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 4h11v16.5L12 16.8l-5.5 3.7z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V20h11V9.5M10 20v-5h4v5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.2a1.7 1.7 0 0 0-1.7-1.7H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.2h-4.2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.2 11v5.5M13.8 11v5.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4.5 9.5h3.5L13 5.5v13l-5-4H4.5z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1" class="f"/><circle cx="4.8" cy="12" r="1" class="f"/><circle cx="4.8" cy="17.5" r="1" class="f"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" class="f"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="w-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+    <symbol id="w-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
+    <symbol id="w-partly" viewBox="0 0 24 24"><path d="M9 4.5v1.6M4.4 9H2.8M5.6 5.6l1.1 1.1"/><path d="M6.6 11.6a3.4 3.4 0 0 1 6-3"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.5 1.2 3 3 0 0 0 .2 5.8z"/></symbol>
+    <symbol id="w-cloud" viewBox="0 0 24 24"><path d="M7.5 18.5h10a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1.4 3.3 3.3 0 0 0 .4 6.6z"/></symbol>
+    <symbol id="w-fog" viewBox="0 0 24 24"><path d="M7.5 13.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.3 3 3 0 0 0-.6 5.9z"/><path d="M4.5 17h15M6.5 20.5h11"/></symbol>
+    <symbol id="w-rain" viewBox="0 0 24 24"><path d="M7.5 14.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.3 3 3 0 0 0-.6 5.9z"/><path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/></symbol>
+    <symbol id="w-snow" viewBox="0 0 24 24"><path d="M7.5 14h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.3 3 3 0 0 0-.6 5.9z"/><circle cx="8.5" cy="18" r=".9" class="f"/><circle cx="12" cy="19.8" r=".9" class="f"/><circle cx="15.5" cy="18" r=".9" class="f"/></symbol>
+    <symbol id="w-storm" viewBox="0 0 24 24"><path d="M7.5 14.5h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.7 1.3 3 3 0 0 0-.6 5.9z"/><path d="M12.5 15.5l-2 3.5h3l-2 3"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#home" aria-label="LOTTO INSIGHT 홈">
+      <img src="icons/favicon.svg" alt="" width="38" height="38">
+      <span><b>LOTTO INSIGHT</b><small>로또인사이트</small></span>
+    </a>
+    <nav class="nav-top" aria-label="주 메뉴">
+      <a href="#home" data-nav="home">홈</a>
+      <a href="#saved" data-nav="saved">저장번호</a>
+      <a href="#check" data-nav="check">당첨확인</a>
+      <a href="#stores" data-nav="stores">1등 당첨지역</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <!-- 홈 -->
+  <section class="view" data-view="home">
+    <div class="grid2">
+      <article class="card now" aria-label="오늘 날짜와 날씨">
+        <div class="now-date"><svg class="ic"><use href="#i-cal"/></svg><span id="today">—</span></div>
+        <div class="now-clock" id="clock" aria-live="off">--:--:--</div>
+        <div class="weather" id="weather">
+          <svg class="wic" id="wIcon"><use href="#w-cloud"/></svg>
+          <div class="wtext"><b id="wTemp">—</b><span id="wDesc">날씨 불러오는 중</span></div>
+          <button class="chip" id="wLocate" type="button"><svg class="ic s"><use href="#i-locate"/></svg><span id="wPlace">서울</span></button>
+        </div>
+      </article>
+
+      <article class="card draw" aria-label="추첨 카운트다운">
+        <div class="draw-head">
+          <span class="tag" id="drawRound">제 —회</span>
+          <span class="status" id="drawStatus"></span>
+        </div>
+        <p class="draw-msg" id="drawMsg">추첨 일정을 계산하는 중입니다.</p>
+        <div class="count" id="countdown">
+          <div><b id="cdD">0</b><span>일</span></div>
+          <div><b id="cdH">00</b><span>시간</span></div>
+          <div><b id="cdM">00</b><span>분</span></div>
+          <div><b id="cdS">00</b><span>초</span></div>
+        </div>
+      </article>
+
+      <article class="card pick span2" id="pickCard" aria-label="이번 주 추천번호">
+        <div class="pick-head">
+          <div>
+            <h1>이번 주 추천번호</h1>
+            <p class="sub" id="pickSub">5게임 · 5,000원 기준</p>
+          </div>
+          <svg class="ic gold big"><use href="#i-trophy"/></svg>
+        </div>
+        <div id="pickBody">
+          <button class="btn-main" id="btnGen" type="button">5게임 추천번호 받기</button>
+        </div>
+      </article>
+
+      <article class="card stores-sum" aria-label="1등 당첨지역 요약">
+        <button class="sum-btn" id="storeSumBtn" type="button" aria-expanded="false">
+          <svg class="ic gold"><use href="#i-pin"/></svg>
+          <span class="sum-txt"><b>1등 당첨지역</b><span id="storeSumMeta">집계 중</span></span>
+          <svg class="ic chev"><use href="#i-chev"/></svg>
+        </button>
+        <div class="sum-detail" id="storeSumDetail" hidden></div>
+      </article>
+
+      <article class="card prizes" aria-label="1~5등 당첨금 현황">
+        <div class="card-h"><h2>1~5등 당첨금 현황</h2><span class="muted" id="prizeRound"></span></div>
+        <div id="prizeTable" class="muted">데이터를 불러오는 중입니다.</div>
+      </article>
+
+      <nav class="card shortcuts span2" aria-label="바로가기">
+        <a href="#saved"><svg class="ic"><use href="#i-bookmark"/></svg><span>저장번호</span><small id="scSaved">0게임</small></a>
+        <a href="#check"><svg class="ic"><use href="#i-check"/></svg><span>당첨확인</span><small id="scCheck">—</small></a>
+        <a href="#history"><svg class="ic"><use href="#i-list"/></svg><span>역대 당첨번호</span><small id="scHistory">—</small></a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- 저장번호 -->
+  <section class="view" data-view="saved" hidden>
+    <div class="page-h"><h1>저장번호</h1><button class="btn-ghost danger" id="btnClearAll" type="button"><svg class="ic s"><use href="#i-trash"/></svg>전체 삭제</button></div>
+    <div id="savedList"></div>
+  </section>
+
+  <!-- 당첨확인 -->
+  <section class="view" data-view="check" hidden>
+    <div class="page-h"><h1>당첨확인</h1></div>
+    <div class="grid2">
+      <article class="card" id="latestCard"></article>
+      <article class="card settings">
+        <div class="card-h"><h2>토요일 결과 알림</h2></div>
+        <label class="row-set">
+          <svg class="ic"><use href="#i-bell"/></svg>
+          <span><b>푸시 알림</b><small id="pushHint">저장번호의 당첨 결과를 추첨 후 알려드려요</small></span>
+          <input type="checkbox" id="pushToggle" class="sw">
+        </label>
+        <label class="row-set">
+          <svg class="ic"><use href="#i-sound"/></svg>
+          <span><b>소리·진동</b><small>결과 팝업에서 사용</small></span>
+          <input type="checkbox" id="soundToggle" class="sw">
+        </label>
+      </article>
+      <article class="card span2"><div class="card-h"><h2>회차별 내 결과</h2></div><div id="checkList"></div></article>
+    </div>
+  </section>
+
+  <!-- 1등 당첨지역 -->
+  <section class="view" data-view="stores" hidden>
+    <div class="page-h">
+      <h1>1등 당첨지역</h1>
+      <div class="stepper">
+        <button type="button" class="icon-btn" id="stPrev" aria-label="이전 회차"><svg class="ic"><use href="#i-chevl"/></svg></button>
+        <b id="stRound">—</b>
+        <button type="button" class="icon-btn" id="stNext" aria-label="다음 회차"><svg class="ic"><use href="#i-chev"/></svg></button>
+      </div>
+    </div>
+    <div id="storesBody"></div>
+  </section>
+
+  <!-- 역대 당첨번호 -->
+  <section class="view" data-view="history" hidden>
+    <div class="page-h">
+      <h1>역대 당첨번호</h1>
+      <form class="search" id="histForm">
+        <svg class="ic s"><use href="#i-search"/></svg>
+        <input id="histInput" type="number" inputmode="numeric" min="1" placeholder="회차 입력" aria-label="회차 번호">
+        <button type="submit" class="btn-sm">조회</button>
+      </form>
+    </div>
+    <div class="grid2">
+      <article class="card span2" id="histCard"></article>
+      <article class="card span2"><div class="card-h"><h2>최근 회차</h2></div><div id="histList"></div><button type="button" class="btn-ghost wide" id="histMore">더 보기</button></article>
+    </div>
+  </section>
+
+  <p class="foot">모든 번호 조합의 1등 확률은 1/8,145,060으로 같습니다. 추천번호는 당첨을 보장하지 않으며, 데이터는 동행복권 발표를 기준으로 하되 비공식 제공처를 거쳐 오류가 있을 수 있습니다. 정확한 결과는 동행복권에서 확인하세요.</p>
+</main>
+
+<nav class="nav-bottom" aria-label="하단 메뉴">
+  <a href="#home" data-nav="home"><svg class="ic"><use href="#i-home"/></svg><span>홈</span></a>
+  <a href="#saved" data-nav="saved"><svg class="ic"><use href="#i-bookmark"/></svg><span>저장번호</span></a>
+  <a href="#check" data-nav="check"><svg class="ic"><use href="#i-check"/></svg><span>당첨확인</span></a>
+  <a href="#stores" data-nav="stores"><svg class="ic"><use href="#i-pin"/></svg><span>당첨지역</span></a>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" hidden><div class="modal-bg" data-close></div><div class="modal-box" id="modalBox" role="dialog" aria-modal="true"></div></div>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
