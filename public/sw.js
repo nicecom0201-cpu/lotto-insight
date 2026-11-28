@@ -1,5 +1,5 @@
 /* LOTTO INSIGHT 서비스 워커: 오프라인 캐시 + 웹 푸시 수신 */
-const CACHE = 'lotto-insight-v2';
+const CACHE = 'lotto-insight-v3';
 const SHELL = [
   './', './index.html', './css/app.css', './js/engine.js', './js/app.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/favicon.svg'
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => { // 매번 서버에 최신 여부 확인 (변경 없으면 가볍게 304)
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
