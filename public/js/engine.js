@@ -313,6 +313,40 @@
     return s;
   }
 
+  // ---------- H. 사람들의 번호 선호도 추정 ----------
+  // 당첨번호는 무작위지만 "당첨자 수"는 사람들이 고른 번호에 따라 달라집니다.
+  // 회차별 (실제 5등 당첨자 / 무작위였다면 기대되는 5등 당첨자) 비율을
+  // 그 회차 6개 번호의 인기도 합으로 설명하는 릿지 회귀로 번호별 인기도를 구합니다.
+  function popularityModel(draws) {
+    var P5 = comb(6, 3) * comb(39, 3) / TOTAL, rows = [];
+    draws.forEach(function (d) {
+      var dv = d.divisions;
+      if (d.no < 100 || !d.sales || !dv[4] || !dv[4].winners) return;
+      rows.push({ nums: d.nums, y: Math.log(dv[4].winners / (d.sales / 1000 * P5)) });
+    });
+    if (rows.length < 100) return null;
+    var n = rows.length, ym = rows.reduce(function (a, r) { return a + r.y; }, 0) / n;
+    var xm = new Float64Array(N); rows.forEach(function (r) { r.nums.forEach(function (k) { xm[k - 1] += 1 / n; }); });
+    var A = [], b = new Float64Array(N);
+    for (var i = 0; i < N; i++) A.push(new Float64Array(N));
+    rows.forEach(function (r) {
+      var x = new Float64Array(N); for (var i2 = 0; i2 < N; i2++) x[i2] = -xm[i2];
+      r.nums.forEach(function (k) { x[k - 1] += 1; });
+      for (var a = 0; a < N; a++) { if (!x[a]) continue; b[a] += x[a] * (r.y - ym); for (var c = 0; c < N; c++) A[a][c] += x[a] * x[c]; }
+    });
+    for (var d2 = 0; d2 < N; d2++) A[d2][d2] += 5; // 릿지
+    // 가우스 소거
+    for (var col = 0; col < N; col++) {
+      var piv = col; for (var r2 = col + 1; r2 < N; r2++) if (Math.abs(A[r2][col]) > Math.abs(A[piv][col])) piv = r2;
+      var t = A[col]; A[col] = A[piv]; A[piv] = t; var tb = b[col]; b[col] = b[piv]; b[piv] = tb;
+      for (var r3 = col + 1; r3 < N; r3++) { var f = A[r3][col] / A[col][col]; if (!f) continue; for (var c2 = col; c2 < N; c2++) A[r3][c2] -= f * A[col][c2]; b[r3] -= f * b[col]; }
+    }
+    var beta = new Float64Array(N);
+    for (var r4 = N - 1; r4 >= 0; r4--) { var sum = b[r4]; for (var c3 = r4 + 1; c3 < N; c3++) sum -= A[r4][c3] * beta[c3]; beta[r4] = sum / A[r4][r4]; }
+    var out = [0]; for (var k = 0; k < N; k++) out.push(beta[k]);
+    return { beta: out, draws: n };
+  }
+
   // ---------- 전체 분석 (데이터가 바뀔 때 한 번) ----------
   function analyze(rawDraws) {
     var t0 = Date.now();
@@ -321,6 +355,7 @@
     var st = statistics(draws, cum);
     var by = bayesian(draws, cum);
     var ml = machineLearning(draws, cum);
+    var pop = popularityModel(draws);
     var bt = backtest(draws, cum);
     // 검증 통과한 신호만 가중치에 반영
     var T = draws.length, weights = [], applied = [];
@@ -341,7 +376,7 @@
       version: T ? draws[T - 1].no : 0,
       draws: draws, missing: v.missing, issues: v.issues,
       stats: st, bayes: by, ml: ml, backtest: bt,
-      weights: weights, appliedSignals: applied,
+      weights: weights, appliedSignals: applied, crowd: pop,
       pastFirstPrize: past,
       ms: Date.now() - t0
     };
@@ -411,9 +446,10 @@
     opts = opts || {};
     var rng = opts.seed != null ? seeded(opts.seed) : rand;
     var st = analysis.stats, w = [];
-    // 번호 가중치 = 검증 통과 신호(없으면 균등) × 비인기 번호 선호
-    // 32~45는 생일로 고를 수 없어 다른 사람이 덜 고르므로, 1등 시 당첨금을 덜 나눔
-    for (var k = 1; k <= N; k++) w[k] = analysis.weights[k] * (k > 31 ? 1.5 : 1);
+    // 번호 가중치 = 검증 통과 신호(없으면 균등) × 사람들이 덜 고르는 번호 선호
+    // (당첨 확률은 같지만, 1등이 되면 당첨금을 나눌 사람이 줄어듦)
+    var crowd = analysis.crowd ? analysis.crowd.beta : null;
+    for (var k = 1; k <= N; k++) w[k] = analysis.weights[k] * (crowd ? Math.exp(-20 * crowd[k]) : (k > 31 ? 1.5 : 1));
     var best = null, bestScore = Infinity, found = 0;
     for (var attempt = 0; attempt < 20000 && found < 40; attempt++) {
       var nums = shuffle(pickWeighted(w, 30, rng), rng);
@@ -424,7 +460,8 @@
       });
       if (!ok) continue;
       found++;
-      var score = games.reduce(function (a, g) { return a + popularity(g); }, 0) - nums.filter(function (n) { return n > 31; }).length * 0.25;
+      var crowdScore = crowd ? nums.reduce(function (a, n) { return a + crowd[n]; }, 0) * 40 : -nums.filter(function (n) { return n > 31; }).length * 0.25;
+      var score = games.reduce(function (a, g) { return a + popularity(g); }, 0) + crowdScore;
       if (score < bestScore) { bestScore = score; best = games; }
     }
     if (!best) { // 조건을 못 맞춘 극단적 경우에도 겹침 0은 지킴
@@ -447,7 +484,7 @@
       games: best,
       report: {
         seed: opts.seed, distinctNumbers: distinct, maxPairOverlap: maxOv,
-        popularity: best.map(popularity), highNumbers: [].concat.apply([], best).filter(function (n) { return n > 31; }).length,
+        popularity: best.map(popularity), crowdScore: crowd ? [].concat.apply([], best).reduce(function (a, n) { return a + crowd[n]; }, 0) : null, highNumbers: [].concat.apply([], best).filter(function (n) { return n > 31; }).length,
         anyPrize5GamesExact: 0.118679, // 겹침 0인 모든 세트에서 동일 (전수 계산값)
         monteCarlo: mc,
         appliedSignals: analysis.appliedSignals.slice()
