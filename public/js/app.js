@@ -493,6 +493,7 @@
   }
   function renderPushUI() {
     const t = $('#pushToggle'), h = $('#pushHint');
+    $('#pushRow').hidden = !S.push.supported; // 알림 서버가 연결된 경우에만 표시
     t.checked = S.push.on; t.disabled = !S.push.supported;
     if (!S.push.supported) h.textContent = isIOS && !standalone ? '아이폰은 공유 → 홈 화면에 추가 후 앱에서 켤 수 있어요' : '알림 서버가 연결된 사이트에서 사용할 수 있어요';
     else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') h.textContent = '브라우저 설정에서 알림이 차단되어 있습니다';
