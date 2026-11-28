@@ -479,7 +479,7 @@
   let swReg = null;
   async function initPush() {
     if (!('serviceWorker' in navigator)) return;
-    try { swReg = await navigator.serviceWorker.register('sw.js'); } catch (e) { swReg = null; return; }
+    try { swReg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); swReg.update().catch(() => {}); } catch (e) { swReg = null; return; }
     if (!('PushManager' in window)) return;
     try {
       const res = await fetch('api/push/key', { cache: 'no-cache' });
