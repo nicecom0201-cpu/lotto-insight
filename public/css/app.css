@@ -144,7 +144,7 @@ td:first-child{font-weight:700}
 .total b{font:800 clamp(22px,2.8vw,28px)/1.1 var(--num);color:var(--accent-ink);white-space:nowrap}
 
 /* 바로가기 */
-.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
+.shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px}
 .shortcuts a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;padding:16px 8px;border-radius:14px;transition:background .2s;text-align:center}
 .shortcuts a:hover{background:var(--bg)}
 .shortcuts .ic{color:var(--gold);width:26px;height:26px}
@@ -252,3 +252,24 @@ td:first-child{font-weight:700}
 }
 @media (min-width:761px){body{padding-bottom:24px}.prizes{grid-row:span 2}.stores-sum{align-self:start}.shortcuts{grid-column:auto;align-self:end}}
 @media (max-width:380px){.ball{width:36px;height:36px;font-size:14px}.balls{gap:5px}.game .lbl{width:12px}}
+
+/* 번호 진단실 */
+.slip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.slip button{aspect-ratio:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:700 15px var(--num);color:var(--ink);cursor:pointer;transition:background .15s,transform .1s}
+.slip button:hover{border-color:var(--gold)}
+.slip button.on{background:var(--c);color:#fff;border-color:transparent;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.slip button:disabled{opacity:.35;cursor:default}
+.diag{padding:14px 0;border-bottom:1px solid var(--line)}
+.diag:last-child{border-bottom:0}
+.diag-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
+.diag-big b{font:800 clamp(26px,3.4vw,34px)/1 var(--num);color:var(--accent-ink)}
+.diag-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}
+.diag-row span{color:var(--ink2)}
+.diag-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:10px;border-radius:999px;background:linear-gradient(90deg,#4fb08c,#e8cf96 50%,#e0342f);position:relative;margin:8px 0 4px}
+.meter i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.meter-l{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+.warn{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(224,52,47,.08);color:light-dark(#9b2c2c,#ffb4b4);font-size:14px}
+.good{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(79,176,140,.12);color:light-dark(#1f6b4f,#9fd8c3);font-size:14px}
+.lab-note p{margin:8px 0 0;color:var(--ink2);font-size:15px}
+@media (max-width:760px){.shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.slip{gap:5px}.slip button{font-size:14px;min-height:38px}}

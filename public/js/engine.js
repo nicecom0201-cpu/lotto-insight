@@ -492,10 +492,57 @@
     };
   }
 
+  // ---------- I. 번호 진단: 1등이 되면 몇 명과 나누고 얼마를 받나 ----------
+  // 1등 당첨자 수 = 판매 게임 수 / 8,145,060 × exp(CROWD_C × 조합 인기점수)
+  // CROWD_C 는 100~1251회 실제 1등 당첨자 수로 포아송 회귀해 얻은 값 (95% 구간 1.52~2.99)
+  var CROWD_C = 2.276;
+  var pctCache = null;
+  function diagnose(analysis, nums) {
+    var g = nums.slice().sort(function (a, b) { return a - b; });
+    var crowd = analysis.crowd ? analysis.crowd.beta : null;
+    var draws = analysis.draws, last = draws[draws.length - 1];
+    var score = crowd ? g.reduce(function (a, n) { return a + crowd[n]; }, 0) : 0;
+    if (!pctCache && crowd) {
+      var rng = seeded(4506), arr = [];
+      for (var i = 0; i < 20000; i++) arr.push(randomGame(rng).reduce(function (a, n) { return a + crowd[n]; }, 0));
+      pctCache = arr.sort(function (a, b) { return a - b; });
+    }
+    var below = 0; if (pctCache) { while (below < pctCache.length && pctCache[below] < score) below++; }
+    var popularPct = pctCache ? 100 - below / pctCache.length * 100 : 50; // 상위 몇 % 인기
+    var flags = [];
+    var pat = popularity(g);
+    if (g.every(function (n) { return n <= 31; })) flags.push('6개 모두 1~31 (생일 번호로 많이 고르는 범위)');
+    var run = 1, maxRun = 1; for (var j = 1; j < 6; j++) { run = g[j] - g[j - 1] === 1 ? run + 1 : 1; maxRun = Math.max(maxRun, run); }
+    if (maxRun >= 3) flags.push(maxRun + '개 연속 번호 (많은 사람이 고르는 패턴)');
+    var d = g[1] - g[0], ap = true; for (var k = 2; k < 6; k++) if (g[k] - g[k - 1] !== d) ap = false;
+    if (ap) flags.push('같은 간격 번호 (예: 5, 10, 15…)');
+    var cols = new Set(g.map(function (n) { return (n - 1) % 7; })), rows = new Set(g.map(function (n) { return Math.floor((n - 1) / 7); }));
+    if (cols.size <= 2 || rows.size <= 2) flags.push('용지에서 한 줄로 이어지는 모양');
+    if (analysis.pastFirstPrize.has(g.join(','))) flags.push('과거 1등 번호와 똑같음 (따라 사는 사람이 많음)');
+    // 패턴 조합은 데이터로 배수를 잴 수 없어 보수적으로 가산
+    var mult = Math.exp(CROWD_C * score) * (1 + 0.5 * pat) * (analysis.pastFirstPrize.has(g.join(',')) ? 1.3 : 1);
+    // 판매량·1등 총액은 최근 10회 평균으로 이번 주 추정
+    var recent = draws.slice(-10), games = 0, pool = 0, cnt = 0;
+    recent.forEach(function (x) {
+      if (!x.sales) return; var d1 = x.divisions[0] || {};
+      games += x.sales / 1000; if (d1.prize && d1.winners) { pool += d1.prize * d1.winners; } cnt++;
+    });
+    games /= Math.max(1, cnt); pool /= Math.max(1, cnt);
+    function share(lambda) { return lambda > 0 ? pool * (1 - Math.exp(-lambda)) / lambda : pool; }
+    var lam = games / TOTAL * mult, lam0 = games / TOTAL;
+    return {
+      nums: g, probability: 1 / TOTAL,
+      popularPct: popularPct, multiplier: mult, patterns: flags,
+      expectedOthers: lam, averageOthers: lam0,
+      expectedPrize: share(lam), averagePrize: share(lam0),
+      poolEstimate: pool, gamesEstimate: games
+    };
+  }
+
   var E = {
     N: N, TOTAL: TOTAL, TIER_P: TIER_P, P_GE3: P_GE3,
     validateDraws: validateDraws, rankOf: rankOf, analyze: analyze, generate: generate,
-    popularity: popularity, monteCarlo: monteCarlo, randomGame: randomGame, exactSetProbability: exactSetProbability
+    popularity: popularity, monteCarlo: monteCarlo, randomGame: randomGame, exactSetProbability: exactSetProbability, diagnose: diagnose
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = E;
   else root.LottoEngine = E;

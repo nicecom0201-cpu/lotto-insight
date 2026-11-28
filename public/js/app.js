@@ -80,15 +80,16 @@
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 
   // ---------------- 라우팅 ----------------
-  const VIEWS = ['home', 'saved', 'check', 'stores', 'history'];
+  const VIEWS = ['home', 'saved', 'check', 'stores', 'history', 'lab'];
   function route() {
     const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
     $$('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
-    $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === v || (v === 'history' && a.dataset.nav === 'home')));
+    $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === v || ((v === 'history' || v === 'lab') && a.dataset.nav === 'home')));
     if (v === 'saved') renderSaved();
     if (v === 'check') renderCheck();
     if (v === 'stores') renderStoresPage();
     if (v === 'history') renderHistory();
+    if (v === 'lab') renderSlip();
     window.scrollTo({ top: 0 });
   }
 
@@ -461,6 +462,56 @@
     const v = parseInt($('#histInput').value, 10), last = S.draws[S.draws.length - 1];
     if (!v || !S.byNo.has(v)) { toast(`1회부터 ${last.no}회까지 입력할 수 있습니다`); return; }
     S.histNo = v; renderHistory();
+  });
+
+  // ---------------- 번호 진단실 ----------------
+  const labPick = new Set();
+  function renderSlip() {
+    $('#slip').innerHTML = Array.from({ length: 45 }, (_, i) => {
+      const n = i + 1, on = labPick.has(n);
+      return `<button type="button" data-n="${n}" class="${on ? 'on' : ''}" style="--c:${COLORS[Math.min(4, Math.floor(i / 10))]}" aria-pressed="${on}" ${!on && labPick.size >= 6 ? 'disabled' : ''}>${n}</button>`;
+    }).join('');
+    $('#labCount').textContent = `${labPick.size} / 6`;
+    $('#labRun').disabled = labPick.size !== 6;
+  }
+  $('#slip').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    const n = +b.dataset.n; labPick.has(n) ? labPick.delete(n) : labPick.size < 6 && labPick.add(n);
+    renderSlip();
+  });
+  $('#labClear').addEventListener('click', () => { labPick.clear(); renderSlip(); });
+  const eok = (v) => v >= 1e8 ? `${(v / 1e8).toFixed(1)}억 원` : `${won(Math.round(v / 1e4))}만 원`;
+  function diagCard(r, label) {
+    const pos = Math.max(2, Math.min(98, 100 - r.popularPct));
+    const diff = r.expectedPrize / r.averagePrize - 1;
+    const verdict = r.patterns.length ? `<p class="warn">${r.patterns.map(esc).join('<br>')}</p>` :
+      diff > 0.03 ? `<p class="good">평균 조합보다 사람들이 덜 고르는 번호입니다. 1등이 되면 더 많이 받을 가능성이 큽니다.</p>` :
+      diff < -0.03 ? `<p class="warn">사람들이 많이 고르는 번호가 섞여 있습니다. 1등이 되면 나눠 가질 사람이 늘어납니다.</p>` : '';
+    return `<div class="diag">
+      <div class="round-h"><b>${esc(label)}</b><div class="balls">${r.nums.map((n) => ball(n, 'sm')).join('')}</div></div>
+      <div class="diag-big"><span class="muted">1등 시 예상 수령액</span><b>${eok(r.expectedPrize)}</b><span class="pill ${diff >= 0 ? 'win' : 'lose'}">평균 대비 ${diff >= 0 ? '+' : ''}${Math.round(diff * 100)}%</span></div>
+      <div class="meter" aria-hidden="true"><i style="left:${pos}%"></i></div>
+      <div class="meter-l"><span>덜 고르는 번호</span><span>많이 고르는 번호</span></div>
+      <div class="diag-row"><span>사람들이 고르는 정도</span><b>${r.popularPct <= 50 ? `많이 고르는 쪽 상위 ${Math.max(1, Math.round(r.popularPct))}%` : `덜 고르는 쪽 상위 ${Math.max(1, Math.round(100 - r.popularPct))}%`}</b></div>
+      <div class="diag-row"><span>1등 시 예상 공동 당첨자</span><b>${r.expectedOthers.toFixed(1)}명 (평균 ${r.averageOthers.toFixed(1)}명)</b></div>
+      <div class="diag-row"><span>1등 확률</span><b>8,145,060분의 1 (모든 조합 동일)</b></div>
+      ${verdict}</div>`;
+  }
+  function runDiag(list) {
+    if (!S.draws.length) { toast('당첨 데이터를 불러오는 중입니다'); return; }
+    const a = ensureAnalysis();
+    const res = list.map(([label, nums]) => [label, E.diagnose(a, nums)]);
+    const r0 = res[0][1];
+    $('#labResult').innerHTML = `<div class="card-h"><h2>진단 결과</h2><span class="muted">1등 총액 추정 ${eok(r0.poolEstimate)} · 판매 ${won(Math.round(r0.gamesEstimate / 1e4))}만 게임</span></div>` +
+      res.map(([label, r]) => diagCard(r, label)).join('');
+    if (window.innerWidth <= 760) $('#labResult').scrollIntoView({ behavior: 'smooth' });
+  }
+  $('#labRun').addEventListener('click', () => runDiag([['내 번호', [...labPick]]]));
+  $('#labWeek').addEventListener('click', () => {
+    if (!S.draws.length) { toast('당첨 데이터를 불러오는 중입니다'); return; }
+    const sc = schedule();
+    const games = E.generate(ensureAnalysis(), { seed: sc.target * 7919 + 1013, monteCarlo: false }).games;
+    runDiag(games.map((g, i) => [`제${sc.target}회 ${'ABCDE'[i]}`, g]));
   });
 
   function renderCounts() {
