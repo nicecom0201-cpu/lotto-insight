@@ -348,17 +348,9 @@
   }
 
   // ---------- G. 5게임 생성 및 최적화 ----------
-  function weightedGame(weights) {
-    var pool = []; for (var k = 1; k <= N; k++) pool.push(k);
-    var g = [];
-    for (var j = 0; j < PICK; j++) {
-      var tot = 0; pool.forEach(function (n) { tot += weights[n]; });
-      var r = rand() * tot, i = 0;
-      for (; i < pool.length - 1; i++) { r -= weights[pool[i]]; if (r <= 0) break; }
-      g.push(pool[i]); pool.splice(i, 1);
-    }
-    return g.sort(function (a, b) { return a - b; });
-  }
+  // 8,145,060개 모든 추첨 결과를 대입해 계산한 결과, "5게임 중 하나라도 5등 이상"
+  // 확률은 5게임이 번호를 하나도 겹치지 않을 때(30개 번호 사용) 최대 11.87%입니다.
+  // 그래서 겹침 0을 필수 조건으로 둡니다.
   function structurallyOk(g, st) {
     var sum = g.reduce(function (a, b) { return a + b; }, 0);
     if (sum < st.sum.p05 || sum > st.sum.p95) return false;
@@ -369,13 +361,38 @@
     return true;
   }
   function overlap(a, b) { var s = new Set(a), c = 0; b.forEach(function (n) { if (s.has(n)) c++; }); return c; }
-  function setScore(games) {
-    var seen = new Set(), pen = 0;
-    games.forEach(function (g) { g.forEach(function (n) { seen.add(n); }); });
-    for (var i = 0; i < games.length; i++) for (var j = i + 1; j < games.length; j++) {
-      var o = overlap(games[i], games[j]); pen += o * o;
+
+  // 가중치 비복원 추출로 count개 번호 선택
+  function pickWeighted(weights, count, rng) {
+    var pool = []; for (var k = 1; k <= N; k++) pool.push(k);
+    var out = [];
+    while (out.length < count) {
+      var tot = 0; pool.forEach(function (n) { tot += weights[n]; });
+      var r = rng() * tot, i = 0;
+      for (; i < pool.length - 1; i++) { r -= weights[pool[i]]; if (r <= 0) break; }
+      out.push(pool[i]); pool.splice(i, 1);
     }
-    return seen.size * 10 - pen * 4 - games.reduce(function (a, g) { return a + popularity(g) * 3; }, 0);
+    return out;
+  }
+  function shuffle(a, rng) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // 5게임 세트의 정확한 확률 (모든 추첨 결과 대입, 약 1초)
+  function exactSetProbability(games) {
+    function pc(x) { x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; }
+    var lo = games.map(function (g) { return g.reduce(function (m, n) { return n <= 30 ? m | (1 << n) : m; }, 0) >>> 0; });
+    var hi = games.map(function (g) { return g.reduce(function (m, n) { return n > 30 ? m | (1 << (n - 31)) : m; }, 0) >>> 0; });
+    var any = 0, tot = 0, d = [0, 0, 0, 0, 0, 0];
+    for (d[0] = 1; d[0] <= 40; d[0]++) for (d[1] = d[0] + 1; d[1] <= 41; d[1]++) for (d[2] = d[1] + 1; d[2] <= 42; d[2]++)
+      for (d[3] = d[2] + 1; d[3] <= 43; d[3]++) for (d[4] = d[3] + 1; d[4] <= 44; d[4]++) for (d[5] = d[4] + 1; d[5] <= 45; d[5]++) {
+        var L = 0, H = 0;
+        for (var i = 0; i < 6; i++) { var n = d[i]; if (n <= 30) L |= 1 << n; else H |= 1 << (n - 31); }
+        for (var g = 0; g < games.length; g++) { if (pc((lo[g] & L) >>> 0) + pc((hi[g] & H) >>> 0) >= 3) { any++; break; } }
+        tot++;
+      }
+    return any / tot;
   }
 
   function monteCarlo(games, trials, seed) {
@@ -389,56 +406,49 @@
     return { trials: trials, anyPrizeRate: any3 / trials, tiers: tiers.map(function (x) { return x / trials; }) };
   }
 
+  // opts.seed 를 주면 같은 회차에는 항상 같은 5게임이 나옵니다 (회차별 고정 번호)
   function generate(analysis, opts) {
     opts = opts || {};
-    var st = analysis.stats, w = analysis.weights;
-    var cands = [], tries = 0;
-    while (cands.length < 1500 && tries < 40000) {
-      tries++;
-      var g = weightedGame(w);
-      if (!structurallyOk(g, st)) continue;
-      if (popularity(g) >= 3) continue;
-      if (analysis.pastFirstPrize.has(g.join(','))) continue;
-      cands.push(g);
+    var rng = opts.seed != null ? seeded(opts.seed) : rand;
+    var st = analysis.stats, w = [];
+    // 번호 가중치 = 검증 통과 신호(없으면 균등) × 비인기 번호 선호
+    // 32~45는 생일로 고를 수 없어 다른 사람이 덜 고르므로, 1등 시 당첨금을 덜 나눔
+    for (var k = 1; k <= N; k++) w[k] = analysis.weights[k] * (k > 31 ? 1.5 : 1);
+    var best = null, bestScore = Infinity, found = 0;
+    for (var attempt = 0; attempt < 20000 && found < 40; attempt++) {
+      var nums = shuffle(pickWeighted(w, 30, rng), rng);
+      var games = [];
+      for (var gi = 0; gi < 5; gi++) games.push(nums.slice(gi * 6, gi * 6 + 6).sort(function (a, b) { return a - b; }));
+      var ok = games.every(function (g) {
+        return structurallyOk(g, st) && popularity(g) < 3 && !analysis.pastFirstPrize.has(g.join(','));
+      });
+      if (!ok) continue;
+      found++;
+      var score = games.reduce(function (a, g) { return a + popularity(g); }, 0) - nums.filter(function (n) { return n > 31; }).length * 0.25;
+      if (score < bestScore) { bestScore = score; best = games; }
     }
-    // 탐욕 선택: 중복 최소 + 새 번호 최대
-    var chosen = [];
-    while (chosen.length < 5) {
-      var best = null, bestS = -Infinity;
-      for (var i = 0; i < cands.length; i++) {
-        var c = cands[i];
-        if (chosen.some(function (x) { return x.join() === c.join(); })) continue;
-        var s = setScore(chosen.concat([c])) + rand() * 0.5;
-        if (s > bestS) { bestS = s; best = c; }
-      }
-      chosen.push(best || randomGame());
+    if (!best) { // 조건을 못 맞춘 극단적 경우에도 겹침 0은 지킴
+      var all = shuffle(pickWeighted(w, 30, rng), rng); best = [];
+      for (var gj = 0; gj < 5; gj++) best.push(all.slice(gj * 6, gj * 6 + 6).sort(function (a, b) { return a - b; }));
     }
-    // 지역 탐색: 한 게임씩 교체해 점수 개선
-    var cur = setScore(chosen);
-    for (var it = 0; it < 400; it++) {
-      var gi = Math.floor(rand() * 5), cand = cands[Math.floor(rand() * cands.length)];
-      if (!cand || chosen.some(function (x) { return x.join() === cand.join(); })) continue;
-      var trial = chosen.slice(); trial[gi] = cand;
-      var s2 = setScore(trial); if (s2 > cur) { chosen = trial; cur = s2; }
-    }
+    best.sort(function (a, b) { return a[0] - b[0]; });
     // 유효성 검사
-    var keys = new Set();
-    chosen.forEach(function (g) {
+    var keys = new Set(), maxOv = 0;
+    best.forEach(function (g) {
       if (g.length !== 6 || new Set(g).size !== 6 || g.some(function (n) { return n < 1 || n > 45; })) throw new Error('invalid game');
       keys.add(g.join(','));
     });
     if (keys.size !== 5) throw new Error('duplicate game');
-    var maxOv = 0;
-    for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) maxOv = Math.max(maxOv, overlap(chosen[a], chosen[b]));
-    var distinct = new Set([].concat.apply([], chosen)).size;
-    var mc = opts.monteCarlo === false ? null : monteCarlo(chosen, opts.trials || 20000);
+    for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) maxOv = Math.max(maxOv, overlap(best[a], best[b]));
+    if (maxOv !== 0) throw new Error('overlap');
+    var distinct = new Set([].concat.apply([], best)).size;
+    var mc = opts.monteCarlo === false ? null : monteCarlo(best, opts.trials || 20000);
     return {
-      games: chosen,
+      games: best,
       report: {
-        distinctNumbers: distinct, maxPairOverlap: maxOv,
-        popularity: chosen.map(popularity),
-        theoreticalAnyPrizePerGame: P_GE3,
-        theoreticalAnyPrize5Games: 1 - Math.pow(1 - P_GE3, 5),
+        seed: opts.seed, distinctNumbers: distinct, maxPairOverlap: maxOv,
+        popularity: best.map(popularity), highNumbers: [].concat.apply([], best).filter(function (n) { return n > 31; }).length,
+        anyPrize5GamesExact: 0.118679, // 겹침 0인 모든 세트에서 동일 (전수 계산값)
         monteCarlo: mc,
         appliedSignals: analysis.appliedSignals.slice()
       }
@@ -448,7 +458,7 @@
   var E = {
     N: N, TOTAL: TOTAL, TIER_P: TIER_P, P_GE3: P_GE3,
     validateDraws: validateDraws, rankOf: rankOf, analyze: analyze, generate: generate,
-    popularity: popularity, monteCarlo: monteCarlo, randomGame: randomGame
+    popularity: popularity, monteCarlo: monteCarlo, randomGame: randomGame, exactSetProbability: exactSetProbability
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = E;
   else root.LottoEngine = E;

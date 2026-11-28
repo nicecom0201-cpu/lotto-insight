@@ -100,7 +100,7 @@ main{max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,32px) max(4vw,16px) 2
 .ball.dim{filter:saturate(.25) opacity(.5)}
 .ball.hit{outline:3px solid var(--gold);outline-offset:2px}
 .plus{color:var(--ink2);font-weight:700;align-self:center}
-.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;font-weight:500;padding:0 12px;transition:border-color .2s,background .2s}
 .btn:hover{border-color:var(--gold)}
 .btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -244,8 +244,6 @@ td:first-child{font-weight:700}
   .nav-bottom a.on{color:var(--accent-ink);font-weight:700}
   .nav-bottom a.on .ic{color:var(--gold);stroke-width:2}
   .game{padding:10px;gap:8px}
-  .actions{grid-template-columns:1fr 1fr}
-  .actions .btn:first-child{grid-column:1/-1}
   .saved-row{flex-wrap:wrap}
   th,td{font-size:13px;padding:10px 4px}
   .hide-m{display:none}

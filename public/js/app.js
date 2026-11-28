@@ -115,6 +115,7 @@
       ['#cdD', '#cdH', '#cdM', '#cdS'].forEach((s, i) => { $(s).textContent = i ? '00' : '0'; });
       cd.classList.add('wait');
     }
+    if (S.games && S.gamesRound !== sc.target) { S.games = null; $('#pickBody').innerHTML = '<button class="btn-main" id="btnGen" type="button">5게임 추천번호 받기</button>'; }
     if (!S.games) $('#pickSub').textContent = `제${sc.target}회 · 5게임 · 5,000원 기준`;
   }
 
@@ -177,8 +178,12 @@
     const t0 = performance.now();
     await new Promise((r) => setTimeout(r, 30));
     try {
-      const res = E.generate(ensureAnalysis(), { trials: 20000 });
-      S.games = res.games; S.savedNow = false;
+      const sc = schedule();
+      // 회차 번호를 씨앗으로 써서 같은 회차에는 언제 눌러도 같은 5게임이 나옵니다
+      const res = E.generate(ensureAnalysis(), { seed: sc.target * 7919 + 1013, trials: 20000 });
+      S.games = res.games; S.gamesRound = sc.target;
+      const keys = new Set(S.saved.map((x) => x.round + ':' + x.nums.join(',')));
+      S.savedNow = res.games.every((g) => keys.has(sc.target + ':' + g.join(',')));
       if (window.LottoInsight) window.LottoInsight.lastReport = res.report;
       const wait = Math.max(0, 900 - (performance.now() - t0));
       setTimeout(renderPick, wait);
@@ -190,18 +195,17 @@
   }
   function renderPick() {
     const sc = schedule();
-    $('#pickSub').textContent = `제${sc.target}회 · 5게임 · 5,000원 기준`;
+    $('#pickSub').textContent = `제${sc.target}회 고정 번호 · 5게임 · 5,000원 기준`;
     $('#pickBody').innerHTML = `
       <div class="games">${S.games.map((g, i) => `<div class="game" style="animation-delay:${i * 70}ms"><span class="lbl">${'ABCDE'[i]}</span><div class="balls">${g.map((n) => ball(n)).join('')}</div></div>`).join('')}</div>
       <div class="actions">
         <button class="btn primary" type="button" data-act="save" ${S.savedNow ? 'disabled' : ''}>${icon('i-bookmark', 's')}${S.savedNow ? '저장 완료' : '5게임 전체 저장'}</button>
         <button class="btn" type="button" data-act="copy">${icon('i-copy', 's')}번호 복사</button>
-        <button class="btn" type="button" data-act="regen">${icon('i-refresh', 's')}다시 생성하기</button>
       </div>`;
   }
   $('#pickBody').addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'btnGen' || b.dataset.act === 'regen') return generate();
+    if (b.id === 'btnGen') return generate();
     if (b.dataset.act === 'save') return saveGames();
     if (b.dataset.act === 'copy') {
       const sc = schedule();
