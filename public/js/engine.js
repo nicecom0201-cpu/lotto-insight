@@ -293,13 +293,13 @@
   }
 
   // ---------- 인기 패턴 점수 (낮을수록 다른 사람과 겹칠 가능성 낮음) ----------
-  function popularity(g) {
+  function popularity(g, allowRun) {
     var s = 0;
     var le31 = g.filter(function (n) { return n <= 31; }).length;
     if (le31 === 6) s += 2;                           // 생일 번호만으로 구성
     var run = 1, maxRun = 1;
     for (var i = 1; i < 6; i++) { run = (g[i] - g[i - 1] === 1) ? run + 1 : 1; if (run > maxRun) maxRun = run; }
-    if (maxRun >= 3) s += 3;                          // 3연속 이상
+    if (maxRun >= 3 && !allowRun) s += 3;             // 3연속 이상
     var d = g[1] - g[0], ap = true;
     for (var j = 2; j < 6; j++) if (g[j] - g[j - 1] !== d) ap = false;
     if (ap) s += 5;                                   // 등차수열
@@ -441,6 +441,38 @@
     return { trials: trials, anyPrizeRate: any3 / trials, tiers: tiers.map(function (x) { return x / trials; }) };
   }
 
+  // ---------- 2-2-1-1 모양 (사용자 요청) ----------
+  // 번대 = 1~9, 10~19, 20~29, 30~39, 40~45 (십의 자리 기준)
+  // 한 게임: 두 번대에서 2개씩 + 다른 두 번대에서 1개씩, 나머지 한 번대는 비움.
+  // 실제 1등 번호에서 가장 많이 나온 모양(39.5%). 당첨 확률은 다른 조합과 같음.
+  var decadeOf = function (n) { return Math.floor(n / 10); };
+  function shape2211(g) {
+    var c = [0, 0, 0, 0, 0]; g.forEach(function (n) { c[decadeOf(n)]++; });
+    return c.slice().sort(function (a, b) { return b - a; }).join('') === '22110';
+  }
+  function build2211(w, rng) {
+    var pool = [[], [], [], [], []];
+    for (var n = 1; n <= N; n++) pool[decadeOf(n)].push(n);
+    var games = [];
+    for (var gi = 0; gi < 5; gi++) {
+      var order = shuffle([0, 1, 2, 3, 4], rng); // order[0]: 빈 번대, [1],[2]: 2개, [3],[4]: 1개
+      var need = [];
+      need[order[0]] = 0; need[order[1]] = 2; need[order[2]] = 2; need[order[3]] = 1; need[order[4]] = 1;
+      var g = [];
+      for (var d = 0; d < 5; d++) {
+        for (var k = 0; k < need[d]; k++) {
+          var cand = pool[d]; if (!cand.length) return null;
+          var tot = 0; cand.forEach(function (x) { tot += w[x]; });
+          var r = rng() * tot, i = 0;
+          for (; i < cand.length - 1; i++) { r -= w[cand[i]]; if (r <= 0) break; }
+          g.push(cand[i]); cand.splice(i, 1);
+        }
+      }
+      games.push(g.sort(function (a, b) { return a - b; }));
+    }
+    return games;
+  }
+
   // opts.seed 를 주면 같은 회차에는 항상 같은 5게임이 나옵니다 (회차별 고정 번호)
   function generate(analysis, opts) {
     opts = opts || {};
@@ -452,16 +484,16 @@
     for (var k = 1; k <= N; k++) w[k] = analysis.weights[k] * (crowd ? Math.exp(-20 * crowd[k]) : (k > 31 ? 1.5 : 1));
     var best = null, bestScore = Infinity, found = 0;
     for (var attempt = 0; attempt < 20000 && found < 40; attempt++) {
-      var nums = shuffle(pickWeighted(w, 30, rng), rng);
-      var games = [];
-      for (var gi = 0; gi < 5; gi++) games.push(nums.slice(gi * 6, gi * 6 + 6).sort(function (a, b) { return a - b; }));
+      var games = build2211(w, rng);
+      if (!games) continue;
+      var nums = [].concat.apply([], games);
       var ok = games.every(function (g) {
-        return structurallyOk(g, st) && popularity(g) < 3 && !analysis.pastFirstPrize.has(g.join(','));
+        return structurallyOk(g, st) && popularity(g, true) < 3 && !analysis.pastFirstPrize.has(g.join(','));
       });
       if (!ok) continue;
       found++;
       var crowdScore = crowd ? nums.reduce(function (a, n) { return a + crowd[n]; }, 0) * 40 : -nums.filter(function (n) { return n > 31; }).length * 0.25;
-      var score = games.reduce(function (a, g) { return a + popularity(g); }, 0) + crowdScore;
+      var score = games.reduce(function (a, g) { return a + popularity(g, true); }, 0) + crowdScore;
       if (score < bestScore) { bestScore = score; best = games; }
     }
     if (!best) { // 조건을 못 맞춘 극단적 경우에도 겹침 0은 지킴
@@ -479,11 +511,12 @@
     for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) maxOv = Math.max(maxOv, overlap(best[a], best[b]));
     if (maxOv !== 0) throw new Error('overlap');
     var distinct = new Set([].concat.apply([], best)).size;
+    var shapeOk = best.every(shape2211);
     var mc = opts.monteCarlo === false ? null : monteCarlo(best, opts.trials || 20000);
     return {
       games: best,
       report: {
-        seed: opts.seed, distinctNumbers: distinct, maxPairOverlap: maxOv,
+        seed: opts.seed, shape2211: shapeOk, distinctNumbers: distinct, maxPairOverlap: maxOv,
         popularity: best.map(popularity), crowdScore: crowd ? [].concat.apply([], best).reduce(function (a, n) { return a + crowd[n]; }, 0) : null, highNumbers: [].concat.apply([], best).filter(function (n) { return n > 31; }).length,
         anyPrize5GamesExact: 0.118679, // 겹침 0인 모든 세트에서 동일 (전수 계산값)
         monteCarlo: mc,
